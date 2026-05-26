@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Synced Tab Exporter</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500&display=swap');
+
+    :root {
+      --bg:      #0f1117;
+      --surface: #181c27;
+      --border:  #2a2f40;
+      --accent:  #4f8ef7;
+      --accent2: #38c98a;
+      --accent3: #f79a4f;
+      --text:    #e8ecf4;
+      --muted:   #6b7394;
+      --mono:    'IBM Plex Mono', monospace;
+      --sans:    'IBM Plex Sans', sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      width: 360px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 13px;
+      overflow-x: hidden;
+    }
+
+    /* ── Header ── */
+    .header {
+      padding: 13px 16px 11px;
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 10px;
+    }
+    .logo {
+      width: 26px; height: 26px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border-radius: 6px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px; flex-shrink: 0;
+    }
+    .header-text h1 {
+      font-family: var(--mono); font-size: 12px; font-weight: 600; letter-spacing: 0.02em;
+    }
+    .header-text p { font-size: 10px; color: var(--muted); margin-top: 1px; }
+
+    /* ── Section ── */
+    .section { padding: 12px 16px; border-bottom: 1px solid var(--border); }
+    .section-label {
+      font-family: var(--mono); font-size: 9px; font-weight: 600;
+      letter-spacing: 0.12em; text-transform: uppercase;
+      color: var(--muted); margin-bottom: 9px;
+    }
+    .section-label .device-name-label {
+      color: var(--text); font-size: 10px; text-transform: none;
+      letter-spacing: 0; margin-left: 4px;
+    }
+
+    /* ── Export button grid ── */
+    .btn-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 6px;
+    }
+    .btn {
+      padding: 8px 6px;
+      border: 1px solid var(--border); border-radius: 6px;
+      background: var(--surface); color: var(--text);
+      font-family: var(--mono); font-size: 10px; font-weight: 500;
+      cursor: pointer;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 3px;
+      transition: border-color 0.15s, background 0.15s, opacity 0.15s;
+      min-width: 0; overflow: hidden;
+    }
+    .btn:hover:not(:disabled) { background: #1e2336; }
+    .btn:active:not(:disabled) { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.38; cursor: not-allowed; pointer-events: none; }
+    .btn .icon  { font-size: 14px; line-height: 1; }
+    .btn .type  { font-size: 10px; font-weight: 700; letter-spacing: 0.04em; }
+    .btn .label {
+      font-size: 9px; color: var(--muted);
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      width: 100%; text-align: center;
+    }
+    .btn.json:hover:not(:disabled) { border-color: var(--accent); }
+    .btn.csv:hover:not(:disabled)  { border-color: var(--accent2); }
+    .btn.ods:hover:not(:disabled)  { border-color: var(--accent3); }
+    .btn.all:hover:not(:disabled)  { border-color: #c084f7; }
+    .btn.json .icon { color: var(--accent); }
+    .btn.csv  .icon { color: var(--accent2); }
+    .btn.ods  .icon { color: var(--accent3); }
+    .btn.all  .icon { color: #c084f7; }
+
+    /* ── Spinner ── */
+    .spinner-wrap {
+      display: flex; align-items: center; justify-content: center;
+      gap: 7px; padding: 12px 0;
+    }
+    .spinner {
+      width: 12px; height: 12px;
+      border: 2px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite; flex-shrink: 0;
+    }
+    .spinner-label { font-family: var(--mono); font-size: 10px; color: var(--muted); }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Device / window cards ── */
+    .card-list { display: flex; flex-direction: column; gap: 5px; margin-top: 10px; }
+    .device-card { border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+    .device-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 7px 10px; background: var(--surface);
+      cursor: pointer; user-select: none;
+    }
+    .device-header:hover { background: #1e2336; }
+    .device-name {
+      font-family: var(--mono); font-size: 10px; font-weight: 600;
+      color: var(--text); display: flex; align-items: center; gap: 6px; min-width: 0;
+    }
+    .device-name .dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: var(--accent2); flex-shrink: 0;
+    }
+    .device-name .name-text {
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .device-meta {
+      font-size: 9px; color: var(--muted);
+      display: flex; align-items: center; gap: 6px; flex-shrink: 0;
+    }
+    .tab-count {
+      background: #2a2f40; border-radius: 3px; padding: 1px 5px; font-family: var(--mono);
+    }
+    .chevron { font-size: 10px; transition: transform 0.2s; }
+    .device-card.open .chevron { transform: rotate(90deg); }
+    .tab-list {
+      display: none; padding: 3px 0;
+      border-top: 1px solid var(--border);
+      max-height: 160px; overflow-y: auto;
+    }
+    .tab-list::-webkit-scrollbar { width: 3px; }
+    .tab-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+    .device-card.open .tab-list { display: block; }
+
+    /* ── Tab items ── */
+    .tab-item {
+      padding: 4px 10px; display: flex; align-items: center; gap: 5px;
+      border-bottom: 1px solid #1a1e2c;
+    }
+    .tab-item:last-child { border-bottom: none; }
+    .tab-favicon { width: 11px; height: 11px; border-radius: 2px; flex-shrink: 0; object-fit: contain; }
+    .tab-favicon-placeholder { width: 11px; height: 11px; border-radius: 2px; background: var(--border); flex-shrink: 0; }
+    .tab-index { font-family: var(--mono); font-size: 8px; color: #3a4060; min-width: 14px; text-align: right; flex-shrink: 0; }
+    .tab-title { font-size: 10px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; }
+    .tab-url { font-family: var(--mono); font-size: 8px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 80px; flex-shrink: 0; }
+    .group-pill {
+      display: flex; align-items: center;
+      font-family: var(--mono); font-size: 8px; color: var(--muted);
+      background: #1e2336; border: 1px solid var(--border);
+      border-radius: 3px; padding: 1px 4px; white-space: nowrap; flex-shrink: 0;
+    }
+    .group-sep { border-top: 1px dashed var(--border); margin: 2px 8px; }
+
+    /* ── Status bar ── */
+    #status {
+      display: none; padding: 6px 16px;
+      font-family: var(--mono); font-size: 10px; color: var(--accent2);
+      border-top: 1px solid var(--border); animation: fadeIn 0.2s ease;
+    }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+    /* ── State messages ── */
+    .state-msg {
+      text-align: center; padding: 10px 0 4px;
+      color: var(--muted); font-size: 10px; font-family: var(--mono); line-height: 1.7;
+    }
+
+    /* ── Disclaimer ── */
+    .disclaimer {
+      padding: 8px 16px 12px; font-size: 9px;
+      color: var(--muted); line-height: 1.6; border-top: 1px solid var(--border);
+    }
+    .disclaimer strong { color: #4a5070; font-weight: 600; }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div class="logo">⇅</div>
+    <div class="header-text">
+      <h1>Synced Tab Exporter</h1>
+      <p>Export local &amp; remote device tabs</p>
+    </div>
+  </div>
+
+  <!-- Local tabs — always present -->
+  <div class="section">
+    <div class="section-label">This Device</div>
+    <div class="btn-grid">
+      <button class="btn json" id="localJson" disabled>
+        <span class="icon">{ }</span><span class="type">JSON</span><span class="label">—</span>
+      </button>
+      <button class="btn csv" id="localCsv" disabled>
+        <span class="icon">⊞</span><span class="type">CSV</span><span class="label">—</span>
+      </button>
+      <button class="btn ods" id="localOds" disabled>
+        <span class="icon">🔗</span><span class="type">ODS</span><span class="label">links</span>
+      </button>
+    </div>
+    <div id="local-preview" class="card-list"></div>
+  </div>
+
+  <!-- Per-device sections injected here by JS -->
+  <div id="remote-sections"></div>
+
+  <!-- Export All — always present, enabled when both local + remote ready -->
+  <div class="section">
+    <div class="section-label">Export All</div>
+    <div class="btn-grid">
+      <button class="btn all" id="allJson" disabled>
+        <span class="icon">⬇</span><span class="type">JSON</span><span class="label">—</span>
+      </button>
+      <button class="btn all" id="allCsv" disabled>
+        <span class="icon">⬇</span><span class="type">CSV</span><span class="label">—</span>
+      </button>
+      <button class="btn all" id="allOds" disabled>
+        <span class="icon">⬇</span><span class="type">ODS</span><span class="label">links</span>
+      </button>
+    </div>
+  </div>
+
+  <div id="status"></div>
+
+  <div class="disclaimer">
+    <strong>Privacy:</strong> All data processed locally. No URLs or titles transmitted.
+    Files saved directly to your computer.
+  </div>
+
+  <script src="ods.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

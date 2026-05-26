@@ -1,0 +1,20 @@
+{
+  "manifest_version": 3,
+  "name": "Synced Tab Exporter",
+  "version": "1.7.0",
+  "description": "Export tabs from your current browser and synced remote devices to JSON or CSV — including tab group names, colors, and indexes. Works with Brave Sync and Chrome Sync.",
+  "permissions": ["sessions", "tabs", "tabGroups"],
+  "action": {
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "assets/icon16.png",
+      "48": "assets/icon48.png",
+      "128": "assets/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "assets/icon16.png",
+    "48": "assets/icon48.png",
+    "128": "assets/icon128.png"
+  }
+}
